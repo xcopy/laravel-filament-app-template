@@ -4,25 +4,40 @@ namespace App\Listeners;
 
 use App\Jobs\SendExceptionNotification as SendExceptionNotificationJob;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Cache;
 use Psr\Log\LogLevel;
 use Throwable;
 
 class SendExceptionNotification
 {
-    /**
-     * Handle the event.
-     */
     public function handle(MessageLogged $event): void
     {
-        $isLocal = app()->environment('local');
-        $isNotSevereEnough = ! in_array($event->level, [LogLevel::ERROR, 'critical', 'alert', 'emergency'], true);
-        $hasSlackChannel = isset(logs()->getChannels()['slack']);
+        static $handling = false;
 
-        if ($isLocal || $isNotSevereEnough || $hasSlackChannel) {
+        $severe = [LogLevel::ERROR, LogLevel::CRITICAL, LogLevel::ALERT, LogLevel::EMERGENCY];
+
+        if ($handling || app()->environment('local') || ! in_array($event->level, $severe, true)) {
+            return;
+        }
+
+        // Slack is already in the logging stack — no need to duplicate
+        $channels = config('logging.channels.stack.channels', []);
+
+        if (config('logging.default') === 'slack' || in_array('slack', $channels, true)) {
             return;
         }
 
         $exception = $event->context['exception'] ?? null;
+
+        // No more than once every 10 minutes for the same error
+        $fingerprint = md5($event->level . $event->message . ($exception instanceof Throwable
+            ? $exception::class . $exception->getFile() . $exception->getLine()
+            : ''));
+
+        if (! Cache::add("exception-notified:{$fingerprint}", true, now()->addMinutes(10))) {
+            return;
+        }
+
         $context = [];
 
         // Build exception context manually to avoid the "Serialization of 'Closure' is not allowed" issue
@@ -35,17 +50,29 @@ class SendExceptionNotification
                 'code' => $exception->getCode(),
                 'file' => $exception->getFile(),
                 'line' => $exception->getLine(),
-                'trace' => array_filter(
-                    array_map(
-                        fn (array $frame) => isset($frame['file'], $frame['line'])
-                            ? $frame['file'] . ':' . $frame['line']
-                            : null,
-                        $exception->getTrace()
-                    )
+                'trace' => array_slice(
+                    array_values(
+                        array_filter(
+                            array_map(
+                                fn (array $frame) => isset($frame['file'], $frame['line'])
+                                    ? $frame['file'] . ':' . $frame['line']
+                                    : null,
+                                $exception->getTrace()
+                            )
+                        )
+                    ),
+                    0,
+                    20
                 ),
             ];
         }
 
-        SendExceptionNotificationJob::dispatch($event->level, $event->message, $context);
+        $handling = true;
+
+        try {
+            SendExceptionNotificationJob::dispatch($event->level, $event->message, $context);
+        } finally {
+            $handling = false;
+        }
     }
 }

@@ -11,31 +11,37 @@ class SendExceptionNotification implements ShouldQueue
 {
     use Queueable;
 
-    /**
-     * Create a new job instance.
-     */
-    public function __construct(public $level, public $message, public $context = [])
-    {
-        //
-    }
+    public int $tries = 3;
 
-    /**
-     * Execute the job.
-     */
+    public array $backoff = [30, 120];
+
+    public int $timeout = 30;
+
+    public function __construct(
+        public string $level,
+        public string $message,
+        public array $context = []
+    ) {}
+
     public function handle(): void
     {
         $config = config('logging.channels.slack');
+
+        if (empty($config['url'])) {
+            return;
+        }
 
         $logger = new Logger('logger');
         $logger->pushHandler(
             new SlackWebhookHandler(
                 webhookUrl: $config['url'],
-                username: $config['username'],
-                iconEmoji: $config['emoji'],
+                username: $config['username'] ?? 'Laravel Log',
+                iconEmoji: $config['emoji'] ?? ':boom:',
                 includeContextAndExtra: true,
                 level: $this->level,
             )
         );
+
         $logger->log($this->level, $this->message, $this->context);
     }
 }
