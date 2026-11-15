@@ -59,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
 
     protected function configureUrls(): void
     {
-        URL::forceHttps($this->isProduction());
+        URL::forceHttps(config('app.force_https') ?? $this->isProduction());
     }
 
     protected function configureDates(): void
