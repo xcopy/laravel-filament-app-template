@@ -3,7 +3,9 @@
 namespace App\Listeners;
 
 use App\Jobs\SendExceptionNotification as SendExceptionNotificationJob;
+use App\Models\User;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Psr\Log\LogLevel;
 use Throwable;
@@ -39,6 +41,21 @@ class SendExceptionNotification
         }
 
         $context = [];
+        $request = request();
+
+        if ($request->server('REQUEST_URI')) {
+            $context['url'] = $request->url();
+        }
+
+        $user = Auth::user();
+
+        if ($user instanceof User) {
+            $context['user'] = [
+                'id' => $user->getKey(),
+                'name' => $user->display_label,
+                'email' => $user->email,
+            ];
+        }
 
         // Build exception context manually to avoid the "Serialization of 'Closure' is not allowed" issue
         // The MessageLogged event's context array may contain closures that cannot be serialized when queuing jobs
