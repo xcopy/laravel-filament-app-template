@@ -5,6 +5,7 @@ namespace App\Filament\Clusters\Taxonomies\Resources\Taxonomies\Tables;
 use Filament\Actions\DeleteAction;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Jenishev\Filament\Tables\Columns\DescriptionColumn;
 use Jenishev\Filament\Tables\Columns\IdColumn;
 use Jenishev\Filament\Tables\Columns\NameColumn;
 
@@ -31,9 +32,9 @@ class TaxonomiesTable
             NameColumn::make('slug')
                 ->label('Slug')
                 ->visible(currentUser()->isSuperAdmin()),
-            NameColumn::make('description')
-                ->label(__('Description'))
-                ->grow(),
+            DescriptionColumn::make()
+                ->grow()
+                ->wrap(),
         ];
     }
 
