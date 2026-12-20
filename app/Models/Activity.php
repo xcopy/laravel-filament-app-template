@@ -14,7 +14,7 @@ class Activity extends BaseActivity
     protected static function booted(): void
     {
         static::saving(function (Activity $activity) {
-            $user = currentUser();
+            $user = user();
             $activity->causer_id = $user?->getKey();
             $activity->causer_type = $user ? $user::class : null;
         });

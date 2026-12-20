@@ -27,20 +27,25 @@ trait LogsActivity
             ]);
     }
 
+    public static function getAttributeLabels(): array
+    {
+        return []; // by default
+    }
+
     public static function getAttributeLabel(string $attribute): string
     {
         return Arr::get(
             static::getAttributeLabels(),
             $attribute,
-            str($attribute)
+            __(str($attribute)
                 ->replaceLast('_id', '')
                 ->headline()
-                ->value()
+                ->value())
         );
     }
 
     public static function getAttributeDisplayValue(string $attribute, mixed $value): ?string
     {
-        return $value;
+        return is_string($value) ? $value : json_encode($value);
     }
 }

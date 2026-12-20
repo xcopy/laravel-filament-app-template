@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\Role as RoleEnum;
+use App\Models\Concerns\HasPersonName;
+use App\Models\Concerns\InteractsWithMedia;
 use App\Models\Concerns\LogsActivity;
 use App\Models\Contracts\Blameable;
 use App\Models\Contracts\HasActivityLog;
+use App\Models\Contracts\HasMedia;
 use App\Models\Contracts\SoftDeletable;
 use App\Observers\UserObserver;
 use App\Policies\UserPolicy;
@@ -26,6 +30,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Jenishev\Laravel\Support\Eloquent\Casts\AsEmailString;
+use Jenishev\Laravel\Support\Eloquent\Casts\AsTitledString;
 use Mattiverse\Userstamps\Traits\Userstamps;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -45,11 +52,13 @@ use Spatie\Permission\Traits\HasRoles;
 #[ObservedBy(UserObserver::class)]
 #[UseFactory(UserFactory::class)]
 #[UsePolicy(UserPolicy::class)]
-class User extends Authenticatable implements Blameable, FilamentUser, HasActivityLog, HasEmailAuthentication, HasFilamentName, MustVerifyEmail, SoftDeletable
+class User extends Authenticatable implements Blameable, FilamentUser, HasActivityLog, HasEmailAuthentication, HasFilamentName, HasMedia, MustVerifyEmail, SoftDeletable
 {
     use HasFactory;
+    use HasPersonName;
     use HasRoles;
     use InteractsWithEmailAuthentication;
+    use InteractsWithMedia;
     use LogsActivity;
     use Notifiable;
     use SoftDeletes;
@@ -68,8 +77,13 @@ class User extends Authenticatable implements Blameable, FilamentUser, HasActivi
     protected function casts(): array
     {
         return [
+            'first_name' => AsTitledString::class,
+            'last_name' => AsTitledString::class,
+            'email' => AsEmailString::class,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'has_email_authentication' => 'boolean',
         ];
     }
 
@@ -93,18 +107,6 @@ class User extends Authenticatable implements Blameable, FilamentUser, HasActivi
         );
     }
 
-    /** @return Attribute<string, never> */
-    protected function displayLabel(): Attribute
-    {
-        return Attribute::make(
-            get: fn () => str($this->first_name)
-                ->take(1)
-                ->whenNotEmpty(fn ($value) => str($value)->prepend(' ')->append('.'))
-                ->prepend($this->last_name)
-                ->value()
-        );
-    }
-
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'admin';
@@ -115,9 +117,32 @@ class User extends Authenticatable implements Blameable, FilamentUser, HasActivi
         return $this->display_label;
     }
 
+    public function assignedCompanyIds(): array
+    {
+        return once(
+            fn () => DB::table('company_user')
+                ->where('user_id', $this->getKey())
+                ->pluck('company_id')
+                ->all()
+        );
+    }
+
+    public function isAdvancedAdmin(): bool
+    {
+        return $this->hasRole(RoleEnum::AdvancedAdmin);
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->hasRole(Utils::getSuperAdminName());
+    }
+
+    public function hasFullAccess(): bool
+    {
+        return $this->hasAnyRole(
+            Utils::getSuperAdminName(),
+            RoleEnum::AdvancedAdmin
+        );
     }
 
     public function canImpersonate(): bool

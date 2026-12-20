@@ -11,4 +11,9 @@ class ActivityPolicy extends Policy
     {
         return false;
     }
+
+    public function delete(User $user, Model $model): bool
+    {
+        return false;
+    }
 }
