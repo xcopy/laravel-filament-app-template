@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
@@ -26,16 +28,33 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->defineFeatures();
+        $this->configureGates();
         $this->configureLocalization();
         $this->configureModelStrictness();
         $this->configureDatabase();
         $this->configureDates();
         $this->configureUrls();
+        $this->configureFilesystems();
     }
 
-    protected function isProduction(): bool
+    protected function defineFeatures(): void {}
+
+    protected function configureGates(): void
     {
-        return $this->app->environment('production');
+        Gate::before(function (User $user, string $ability, array $arguments) {
+            $subject = $arguments[0] ?? null;
+
+            if ($user->isAdvancedAdmin()) {
+                return
+                    ! is_a($subject, config('permission.models.role'), true) &&
+                    ! is_a($subject, config('permission.models.permission'), true);
+            }
+
+            return null;
+        });
+
+        Gate::define('viewPulse', fn (User $user) => $user->isSuperAdmin());
     }
 
     protected function configureLocalization(): void
@@ -49,17 +68,17 @@ class AppServiceProvider extends ServiceProvider
     protected function configureModelStrictness(): void
     {
         Model::automaticallyEagerLoadRelationships();
-        Model::shouldBeStrict(! $this->isProduction());
+        Model::shouldBeStrict(! app()->isProduction());
     }
 
     protected function configureDatabase(): void
     {
-        DB::prohibitDestructiveCommands($this->isProduction());
+        DB::prohibitDestructiveCommands(app()->isProduction());
     }
 
     protected function configureUrls(): void
     {
-        URL::forceHttps(config('app.force_https') ?? $this->isProduction());
+        URL::forceHttps(config('app.force_https') ?? app()->isProduction());
     }
 
     protected function configureDates(): void
@@ -72,5 +91,15 @@ class AppServiceProvider extends ServiceProvider
                 ->locale(app()->getLocale())
                 ->translatedFormat($format)
         );
+    }
+
+    protected function configureFilesystems(): void
+    {
+        if (app()->isLocal()) {
+            // remember: Laravel Cloud injects "private" disk in runtime
+            // with the same credentials as in "s3" disk
+            // and all media files have "disk: private"
+            config(['filesystems.disks.private' => config('filesystems.disks.s3')]);
+        }
     }
 }

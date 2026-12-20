@@ -7,13 +7,19 @@ use App\Filament\Commands\FileGenerators\Resources\Pages\ResourceCreateRecordPag
 use App\Filament\Commands\FileGenerators\Resources\Pages\ResourceEditRecordPageClassGenerator;
 use App\Filament\Commands\FileGenerators\Resources\Pages\ResourceListRecordsPageClassGenerator;
 use App\Filament\Commands\FileGenerators\Resources\Pages\ResourceViewRecordPageClassGenerator;
+use App\Filament\Commands\FileGenerators\Resources\RelationManagerClassGenerator;
 use App\Filament\Commands\FileGenerators\Resources\ResourceClassGenerator;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Tables\Columns\UserstampColumn;
+use App\Filament\Widgets\ColorsWidget;
+use App\Models\Contracts\Stateful;
+use App\Support\StatePermissionName;
+use Asmit\ResizedColumn\ResizedColumnPlugin;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use CharrafiMed\GlobalSearchModal\GlobalSearchModalPlugin;
 use Filament\Actions\Action;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\AttachAction;
@@ -32,7 +38,9 @@ use Filament\Commands\FileGenerators\Resources\Pages\ResourceCreateRecordPageCla
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceEditRecordPageClassGenerator as FilamentResourceEditRecordPageClassGenerator;
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceListRecordsPageClassGenerator as FilamentResourceListRecordsPageClassGenerator;
 use Filament\Commands\FileGenerators\Resources\Pages\ResourceViewRecordPageClassGenerator as FilamentResourceViewRecordPageClassGenerator;
+use Filament\Commands\FileGenerators\Resources\RelationManagerClassGenerator as FilamentRelationManagerClassGenerator;
 use Filament\Commands\FileGenerators\Resources\ResourceClassGenerator as FilamentResourceClassGenerator;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -46,8 +54,10 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\IconSize;
 use Filament\Support\Enums\Width;
+use Filament\Support\Facades\FilamentColor;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\Column;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
 use Filament\Widgets\AccountWidget;
@@ -56,6 +66,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Collection;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Jenishev\Filament\Forms\Components\DescriptionTextarea;
 use Jenishev\Filament\Forms\Components\NameInput;
@@ -64,6 +75,7 @@ class AdminPanelProvider extends PanelProvider
 {
     public array $bindings = [
         FilamentClusterClassGenerator::class => ClusterClassGenerator::class,
+        FilamentRelationManagerClassGenerator::class => RelationManagerClassGenerator::class,
         FilamentResourceClassGenerator::class => ResourceClassGenerator::class,
         FilamentResourceCreateRecordPageClassGenerator::class => ResourceCreateRecordPageClassGenerator::class,
         FilamentResourceEditRecordPageClassGenerator::class => ResourceEditRecordPageClassGenerator::class,
@@ -74,12 +86,41 @@ class AdminPanelProvider extends PanelProvider
     public function boot(): void
     {
         FilamentTimezone::set(config('filament.timezone'));
+        FilamentColor::register(Color::all());
 
+        $this->configureStatePermissions();
         $this->configureActions();
         $this->configureFormInputs();
         $this->configurePlaceholder();
         $this->configureTable();
         $this->registerMacros();
+        $this->registerRenderHooks();
+    }
+
+    protected function configureStatePermissions(): void
+    {
+        $manage = collect(Filament::getPanel('admin')->getResources())
+            ->mapWithKeys(fn (string $resource) => [$resource => $resource::getModel()])
+            ->filter(fn (string $model) => is_a($model, Stateful::class, true))
+            ->map(function (string $model) {
+                /** @var Stateful $model */
+                $model = new $model;
+
+                // @phpstan-ignore property.notFound
+                return $model->state::instances();
+            })
+            ->mapWithKeys(fn (Collection $states, $resource) => [
+                $resource => $states
+                    // Shield will append a subject
+                    ->map(fn ($state) => StatePermissionName::make($state::class))
+                    ->values()
+                    ->all(),
+            ])
+            ->all();
+
+        config([
+            'filament-shield.resources.manage' => array_merge(config('filament-shield.resources.manage'), $manage),
+        ]);
     }
 
     protected function configureActions(): void
@@ -147,7 +188,7 @@ class AdminPanelProvider extends PanelProvider
             $component->live(true);
             $component->rows(3);
             $component->maxLength(200);
-            $component->hint(__('Maximum length is 200 characters.'));
+            $component->helperText(__('Maximum length is :length characters.', ['length' => 200]));
             $component->afterStateUpdated(function (Set $set, $state) {
                 $set('description', str($state ?? '')->trim()->value());
             });
@@ -160,21 +201,17 @@ class AdminPanelProvider extends PanelProvider
         });
 
         SpatieMediaLibraryFileUpload::configureUsing(function (SpatieMediaLibraryFileUpload $component) {
+            $config = config('media-library');
+
             $component
-                ->acceptedFileTypes([
-                    'image/jpeg',
-                    'image/png',
-                    'application/pdf',
-                    'application/msword',
-                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                    'application/vnd.ms-excel',
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                ])
-                ->maxSize(10240) // 10Mb
-                ->multiple()
-                ->maxFiles(5)
-                ->minFiles(0)
-                ->disk('local')
+                ->acceptedFileTypes($config['allowed_file_types'])
+                ->maxSize(intval($config['max_file_size'] / 1024))
+                ->multiple($config['multiple'])
+                ->maxFiles($config['max_files'])
+                ->minFiles($config['min_files'])
+                ->disk($config['disk_name'])
+                ->conversionsDisk($config['disk_name'])
+                ->visibility('private')
                 ->downloadable()
                 ->openable()
                 ->deletable(false)
@@ -185,8 +222,7 @@ class AdminPanelProvider extends PanelProvider
 
     protected function configurePlaceholder(): void
     {
-        $modifyUsing = function ($component) {
-            /** @var Column|Entry $component */
+        $modifyUsing = function (Column|Entry $component) {
             $component->placeholder('—');
         };
 
@@ -203,7 +239,19 @@ class AdminPanelProvider extends PanelProvider
                     ViewAction::make()->iconButton(),
                     EditAction::make()->iconButton(),
                 ])
-                ->recordActionsAlignment('start');
+                ->recordActionsAlignment('start')
+                ->stackedOnMobile()
+                ->stickyManagerTriggerAction(
+                    fn (Action $action) => $action
+                        ->icon('clarity-pin-solid')
+                        ->iconButton()
+                        ->tooltip(__('Pin columns'))
+                        ->extraAttributes(['class' => 'ms-1'])
+                );
+        });
+
+        IconColumn::configureUsing(function (IconColumn $column) {
+            $column->falseColor(Color::Gray);
         });
     }
 
@@ -230,12 +278,15 @@ class AdminPanelProvider extends PanelProvider
         });
     }
 
+    protected function registerRenderHooks(): void {}
+
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->default()
             ->id('admin')
             ->path('')
+            ->brandName(config('app.name'))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login(Login::class)
             ->profile(EditProfile::class)
@@ -246,22 +297,23 @@ class AdminPanelProvider extends PanelProvider
                 EmailAuthentication::make(),
             ])
             ->databaseNotifications()
-            ->databaseNotificationsPollingInterval('10s')
+            ->databaseNotificationsPollingInterval(app()->isLocal() ? '5s' : '30s')
             ->strictAuthorization()
             ->colors([
                 'primary' => Color::Indigo,
             ])
-            ->globalSearch(false)
+            ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('15rem')
             ->maxContentWidth('full')
+            ->breadcrumbs(hasNavigationHierarchy: true)
             /** @link https://filamentphp.com/docs/5.x/resources/managing-relationships#read-only-mode */
             ->readOnlyRelationManagersOnResourceViewPagesByDefault(false)
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\Filament\Clusters')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            // ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->navigationGroups($this->getPanelNavigationGroups())
             ->pages($this->getPanelPages())
             ->widgets($this->getPanelWidgets())
@@ -274,7 +326,7 @@ class AdminPanelProvider extends PanelProvider
     {
         return [
             NavigationGroup::make(__('Administration'))
-                ->icon('fas-gear'),
+                ->icon('ri-admin-line'),
         ];
     }
 
@@ -289,6 +341,7 @@ class AdminPanelProvider extends PanelProvider
     {
         return [
             AccountWidget::class,
+            ColorsWidget::class,
         ];
     }
 
@@ -297,13 +350,9 @@ class AdminPanelProvider extends PanelProvider
         return [
             FilamentShieldPlugin::make()
                 ->navigationGroup(__('Administration'))
-                ->gridColumns([
-                    'default' => 1,
-                    'sm' => 2,
-                    'lg' => 3,
-                ])
-                ->sectionColumnSpan(1)
-                ->resourceCheckboxListColumns(['default' => 1]),
+                ->navigationIcon('carbon-security'),
+            ResizedColumnPlugin::make(),
+            GlobalSearchModalPlugin::make(),
         ];
     }
 
