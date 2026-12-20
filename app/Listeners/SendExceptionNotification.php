@@ -4,7 +4,9 @@ namespace App\Listeners;
 
 use App\Jobs\SendExceptionNotification as SendExceptionNotificationJob;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Psr\Log\LogLevel;
@@ -44,7 +46,13 @@ class SendExceptionNotification
         $request = request();
 
         if ($request->server('REQUEST_URI')) {
-            $context['url'] = $request->url();
+            $livewire = $request->hasHeader('X-Livewire') ? $this->livewireContext($request) : [];
+
+            $context['url'] = $livewire['page'] ?? $request->url();
+
+            if ($livewire !== []) {
+                $context['livewire'] = Arr::only($livewire, ['component', 'method']);
+            }
         }
 
         $user = Auth::user();
@@ -91,5 +99,26 @@ class SendExceptionNotification
         } finally {
             $handling = false;
         }
+    }
+
+    /** @return array{page?: string, component?: string, method?: string} */
+    private function livewireContext(Request $request): array
+    {
+        $component = $request->input('components.0');
+
+        if (! is_array($component)) {
+            return [];
+        }
+
+        $snapshot = json_decode((string) ($component['snapshot'] ?? ''), true);
+        $memo = is_array($snapshot) ? ($snapshot['memo'] ?? []) : [];
+
+        return array_filter([
+            'page' => isset($memo['path'])
+                ? $request->root() . '/' . ltrim((string) $memo['path'], '/')
+                : $request->headers->get('referer'),
+            'component' => $memo['name'] ?? null,
+            'method' => $component['calls'][0]['method'] ?? null,
+        ]);
     }
 }

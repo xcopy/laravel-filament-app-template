@@ -21,3 +21,5 @@ Artisan::command('app:optimize-clear', function () {
     $this->call('filament:optimize-clear');
     $this->call('optimize:clear');
 });
+
+require __DIR__ . '/schedules.php';

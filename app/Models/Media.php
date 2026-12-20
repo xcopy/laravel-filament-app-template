@@ -18,4 +18,34 @@ class Media extends BaseMedia implements Blameable, SoftDeletable
 {
     use SoftDeletes;
     use Userstamps;
+
+    public function isPdf(): bool
+    {
+        return (string) $this->mime_type === 'application/pdf';
+    }
+
+    public function isImage(): bool
+    {
+        return in_array((string) $this->mime_type, ['image/jpeg', 'image/png'], true);
+    }
+
+    public function isOptimizable(): bool
+    {
+        return $this->isPdf() || $this->isImage();
+    }
+
+    public function isOptimized(): bool
+    {
+        return (bool) $this->getCustomProperty('optimized', false);
+    }
+
+    public function getOptimizingAt(): ?string
+    {
+        return $this->getCustomProperty('optimizing_at');
+    }
+
+    public function getOptimizationAttempts(): int
+    {
+        return (int) $this->getCustomProperty('optimization_attempts', 0);
+    }
 }
