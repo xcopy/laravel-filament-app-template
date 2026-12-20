@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import laravel from 'laravel-vite-plugin';
+import laravel, {refreshPaths} from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -11,7 +11,10 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/css/filament/admin/theme.css'
             ],
-            refresh: true,
+            refresh: [
+                ...refreshPaths,
+                'app/**'
+            ],
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
