@@ -50,7 +50,12 @@ return [
      * The maximum file size of an item in bytes.
      * Adding a larger file will result in an exception.
      */
-    'max_file_size' => 1024 * 1024 * 10, // 10MB
+    'max_file_size' => env('MEDIA_MAX_FILE_SIZE') ?: 1024 * 1024 * 5, // 5MB
+
+    'max_files' => env('MEDIA_MAX_FILES') ?: 5,
+    'min_files' => env('MEDIA_MIN_FILES') ?: 0,
+
+    'multiple' => env('MEDIA_MULTIPLE', true),
 
     /*
      * Uploads whose file name contains any of these extensions will be rejected.
@@ -73,6 +78,17 @@ return [
      * Leave `null` to disable allowlisting.
      */
     'allowed_extensions' => null,
+
+    'allowed_file_types' => [
+        'image/jpeg',
+        'image/png',
+        'application/pdf',
+        'application/x-pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ],
 
     /*
      * This queue connection will be used to generate derived and responsive images.
@@ -181,6 +197,7 @@ return [
      * the optimizers that will be used by default.
      */
     'image_optimizers' => [
+        /*
         Jpegoptim::class => [
             '-m85', // set maximum quality to 85%
             '--force', // ensure that progressive generation is always done also if a little bigger
@@ -218,6 +235,7 @@ return [
             '-a end-usage=q', // rate control mode set to Constant Quality mode.
             '-a tune=ssim', // SSIM as tune the encoder for distortion metric.
         ],
+        */
     ],
 
     /*

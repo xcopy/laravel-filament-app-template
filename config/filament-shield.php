@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Enums\Role;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
@@ -29,7 +29,7 @@ return [
             'pages' => true,
             'widgets' => true,
             'resources' => true,
-            'custom_permissions' => false,
+            'custom_permissions' => true,
         ],
     ],
 
@@ -72,7 +72,7 @@ return [
 
     'super_admin' => [
         'enabled' => true,
-        'name' => 'super_admin',
+        'name' => Role::SuperAdmin->value,
         'define_via_gate' => true,
         'intercept_gate' => 'before',
     ],
@@ -142,7 +142,7 @@ return [
 
     'policies' => [
         'path' => app_path('Policies'),
-        'merge' => false,
+        'merge' => true,
         'generate' => true,
         'methods' => [
             'view',
@@ -150,18 +150,19 @@ return [
             'create',
             'update',
             'delete',
-            'deleteAny',
-            'forceDelete',
-            'forceDeleteAny',
+            // 'deleteAny',
+            // 'forceDelete',
+            // 'forceDeleteAny',
             'restore',
-            'restoreAny',
+            // 'restoreAny',
+            'transit',
         ],
         'single_parameter_methods' => [
             'viewAny',
             'create',
-            'deleteAny',
-            'forceDeleteAny',
-            'restoreAny',
+            // 'deleteAny',
+            // 'forceDeleteAny',
+            // 'restoreAny',
             'reorder',
         ],
     ],
@@ -178,8 +179,9 @@ return [
     */
 
     'localization' => [
-        'enabled' => false,
-        'key' => 'filament-shield::filament-shield.resource_permission_prefixes_labels',
+        'enabled' => true,
+        // 'key' => 'filament-shield::filament-shield.resource_permission_prefixes_labels',
+        'key' => 'shield-permissions',
     ],
 
     /*
@@ -196,14 +198,7 @@ return [
     'resources' => [
         'subject' => 'model',
         'manage' => [
-            RoleResource::class => [
-                'view',
-                'viewAny',
-                'create',
-                'update',
-                'delete',
-                'deleteAny',
-            ],
+            //
         ],
         'exclude' => [
             //
