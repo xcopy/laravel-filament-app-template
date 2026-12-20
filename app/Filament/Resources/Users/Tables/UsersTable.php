@@ -2,17 +2,16 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
-use App\Models\Role;
+use App\Filament\Support\Components\RolesSelect;
+use App\Filament\Tables\Columns\RolesColumn;
 use App\Models\User;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Jenishev\Filament\Tables\Columns\IdColumn;
-use Jenishev\Filament\Tables\Columns\NameColumn;
 use STS\FilamentImpersonate\Actions\Impersonate;
 
 class UsersTable
@@ -22,20 +21,17 @@ class UsersTable
         return $table
             ->columns([
                 IdColumn::make(),
-                NameColumn::make('last_name')
-                    ->label(__('Last Name')),
-                NameColumn::make('first_name')
-                    ->label(__('First Name')),
-                TextColumn::make('roles.name')
-                    ->label(__('Roles'))
-                    ->badge()
-                    ->separator(', ')
-                    ->formatStateUsing(fn (Role $relatedRecord) => $relatedRecord->translated_name),
-                IconColumn::make('email_verified_at')
-                    ->label(__('Email Verified'))
-                    ->getStateUsing(fn (User $record) => $record->hasVerifiedEmail())
-                    ->boolean()
+                TextColumn::make('full_name')
+                    ->label(__('Full Name'))
+                    ->sortable(['last_name', 'first_name'])
+                    ->searchable(['last_name', 'first_name']),
+                TextColumn::make('email')
+                    ->label(__('Email'))
+                    ->icon('heroicon-o-check-circle')
+                    ->iconColor(fn (User $record) => $record->email_verified_at ? 'success' : 'gray')
+                    ->searchable()
                     ->sortable(),
+                RolesColumn::make(),
                 IconColumn::make('is_active')
                     ->label(__('Active'))
                     ->boolean()
@@ -44,24 +40,7 @@ class UsersTable
             ->userstampColumns()
             ->timestampColumns()
             ->filters([
-                SelectFilter::make('roles')
-                    ->label(__('Roles'))
-                    ->relationship('roles', 'name')
-                    ->multiple()
-                    ->preload()
-                    ->indicator(function (array $data) {
-                        if ($values = $data['values'] ?? []) {
-                            $roles = Role::whereIn('id', $values)
-                                ->get()
-                                ->map(fn (?Role $role) => $role?->name)
-                                ->filter()
-                                ->implode(', ');
-
-                            return Indicator::make(__('Roles: :roles', compact('roles')));
-                        }
-
-                        return null;
-                    }),
+                RolesSelect::make(SelectFilter::class),
                 TernaryFilter::make('email_verified_at')
                     ->label(__('Email Verified'))
                     ->nullable(),

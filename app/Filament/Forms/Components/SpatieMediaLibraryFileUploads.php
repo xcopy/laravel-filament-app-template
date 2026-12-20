@@ -4,24 +4,26 @@ namespace App\Filament\Forms\Components;
 
 use App\Models\Contracts\HasMedia;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
-use Illuminate\Support\Collection;
-use Spatie\MediaLibrary\MediaCollections\MediaCollection;
+use Illuminate\Database\Eloquent\Model;
 
 class SpatieMediaLibraryFileUploads
 {
-    /** @param class-string<HasMedia> $model */
-    public static function make(string $model): array
+    public static function make(Model&HasMedia $model): array
     {
-        return (new $model)
-            ->getRegisteredMediaCollections()
-            ->whenEmpty(fn (Collection $c) => $c->push(MediaCollection::create('files')))
-            ->map(function (MediaCollection $mediaCollection) {
-                $name = $mediaCollection->name;
+        $mediaCollections = $model->getAvailableMediaCollections();
 
-                return SpatieMediaLibraryFileUpload::make($name)
-                    ->label(__(str($name)->headline()->value()))
-                    ->collection($name);
-            })
+        if (! $mediaCollections->contains(fn ($label, $key) => $key === 'files')) {
+            $mediaCollections->put('files', __('Files'));
+        }
+
+        return $mediaCollections
+            // always keep default "files" collection
+            ->reject(fn ($label, $key) => $key !== 'files' && $model->hasMedia($key))
+            ->map(
+                fn ($label, $key) => SpatieMediaLibraryFileUpload::make($key)
+                    ->label($label)
+                    ->collection($key)
+            )
             ->all();
     }
 }

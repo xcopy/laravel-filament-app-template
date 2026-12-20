@@ -13,4 +13,9 @@ class ListMedia extends ListRecords
     {
         return []; // no actions
     }
+
+    public static function canAccess(array $parameters = []): bool
+    {
+        return user()->isSuperAdmin();
+    }
 }

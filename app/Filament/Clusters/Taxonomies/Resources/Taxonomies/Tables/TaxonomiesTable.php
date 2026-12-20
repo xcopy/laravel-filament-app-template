@@ -3,6 +3,7 @@
 namespace App\Filament\Clusters\Taxonomies\Resources\Taxonomies\Tables;
 
 use Filament\Actions\DeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Jenishev\Filament\Tables\Columns\DescriptionColumn;
@@ -20,6 +21,7 @@ class TaxonomiesTable
             ->timestampColumns()
             ->pushRecordActions([
                 DeleteAction::make()->iconButton(),
+                RestoreAction::make()->iconButton(),
             ]);
     }
 
@@ -31,7 +33,7 @@ class TaxonomiesTable
                 ->label(__('Taxonomy Name')),
             NameColumn::make('slug')
                 ->label('Slug')
-                ->visible(currentUser()->isSuperAdmin()),
+                ->visible(user()->isSuperAdmin()),
             DescriptionColumn::make()
                 ->grow()
                 ->wrap(),

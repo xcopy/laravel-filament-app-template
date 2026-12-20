@@ -5,6 +5,7 @@ namespace App\Filament\Clusters\Taxonomies\Resources\Taxonomies\Schemas;
 use App\Filament\Forms\Components\NameInput;
 use App\Models\Taxonomy;
 use Closure;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -48,6 +49,10 @@ class TaxonomyForm
                         }
                     },
                 ]),
+            TextInput::make('slug')
+                ->label('Slug')
+                ->alphaDash()
+                ->visible(user()->isSuperAdmin()),
             DescriptionTextarea::make(),
         ];
     }

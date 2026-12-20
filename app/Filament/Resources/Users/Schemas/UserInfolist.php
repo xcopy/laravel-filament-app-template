@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Filament\Schemas\Components\AuditSection;
-use App\Models\Role;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
@@ -17,12 +16,11 @@ class UserInfolist
         return $schema
             ->components([
                 Section::make()->schema([
-                    Grid::make(['md' => 2])->schema([
+                    Grid::make(['default' => 2])->schema([
                         TextEntry::make('last_name')
                             ->label(__('Last Name')),
                         TextEntry::make('first_name')
                             ->label(__('First Name')),
-
                     ]),
                     Grid::make(['md' => 2])->schema([
                         TextEntry::make('email')
@@ -31,7 +29,7 @@ class UserInfolist
                             ->label(__('Email Verified'))
                             ->dateTime(),
                     ]),
-                    Grid::make(['md' => 2])->schema([
+                    Grid::make(['default' => 2])->schema([
                         IconEntry::make('is_active')
                             ->label(__('Active'))
                             ->boolean()
@@ -41,11 +39,12 @@ class UserInfolist
                             ->boolean()
                             ->columnSpan(1),
                     ]),
-                    TextEntry::make('roles.name')
-                        ->label(__('Roles'))
-                        ->badge()
-                        ->separator(', ')
-                        ->formatStateUsing(fn (Role $relatedRecord) => $relatedRecord->translated_name),
+                    Grid::make(['md' => 2])->schema([
+                        TextEntry::make('roles.name')
+                            ->label(__('Roles'))
+                            ->badge()
+                            ->color('stone'),
+                    ]),
                 ]),
                 AuditSection::make($schema),
             ]);

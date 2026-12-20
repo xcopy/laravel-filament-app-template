@@ -3,9 +3,8 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Filament\Forms\Components\NameInput;
-use App\Models\Role;
+use App\Filament\Support\Components\RolesSelect;
 use App\Rules\PersonNameRule;
-use BezhanSalleh\FilamentShield\Support\Utils;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
@@ -14,7 +13,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Operation;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Password;
 use Jenishev\Filament\Forms\Components\EmailInput;
 use Jenishev\Filament\Forms\Components\PasswordInput;
@@ -29,10 +27,12 @@ class UserForm
         return $schema
             ->components([
                 Section::make()->schema([
-                    $nameInput('last_name')
-                        ->label(__('Last Name')),
-                    $nameInput('first_name')
-                        ->label(__('First Name')),
+                    Grid::make(['md' => 2])->schema([
+                        $nameInput('last_name')
+                            ->label(__('Last Name')),
+                        $nameInput('first_name')
+                            ->label(__('First Name')),
+                    ]),
                     EmailInput::make()
                         ->live(true)
                         ->afterStateUpdated(function (Set $set, $state) {
@@ -52,16 +52,7 @@ class UserForm
                         ->required()
                         ->autocomplete('new-password')
                         ->visibleOn(Operation::Create),
-                    Select::make('roles')
-                        ->label(__('Roles'))
-                        ->relationship(
-                            'roles',
-                            'name',
-                            modifyQueryUsing: fn (Builder $query) => $query->whereNot('name', Utils::getSuperAdminName())
-                        )
-                        ->getOptionLabelFromRecordUsing(fn (Role $record) => $record->translated_name)
-                        ->multiple()
-                        ->preload(),
+                    RolesSelect::make(Select::class),
                     Grid::make(['md' => 2])->schema([
                         Toggle::make('is_active')
                             ->label(__('Active'))
@@ -70,7 +61,7 @@ class UserForm
                             ->default(true),
                         DatePicker::make('email_verified_at')
                             ->label(__('Email Verified'))
-                            ->default(now()),
+                            ->default(localToday()),
                     ]),
                 ])->columnSpanFull(),
             ]);

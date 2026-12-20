@@ -13,8 +13,8 @@ class ViewUser extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            ...parent::getHeaderActions(),
             Impersonate::make(),
+            ...parent::getHeaderActions(),
         ];
     }
 }

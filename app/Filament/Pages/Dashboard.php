@@ -10,7 +10,7 @@ class Dashboard extends BaseDashboard
 {
     public static function getNavigationIcon(): string|BackedEnum|Htmlable|null
     {
-        return 'fas-chart-bar';
+        return 'carbon-dashboard';
     }
 
     public static function getNavigationLabel(): string

@@ -7,7 +7,7 @@ use BackedEnum;
 
 class TaxonomiesCluster extends Cluster
 {
-    protected static string|BackedEnum|null $navigationIcon = 'fas-list';
+    protected static string|BackedEnum|null $navigationIcon = 'carbon-list';
 
     public static function getNavigationLabel(): string
     {
