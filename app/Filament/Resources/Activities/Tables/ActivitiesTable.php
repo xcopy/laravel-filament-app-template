@@ -24,7 +24,6 @@ class ActivitiesTable
                     ->toggleable(false),
                 TextColumn::make('formatted_description')
                     ->label(__('Description'))
-                    ->grow()
                     ->wrap()
                     ->html(),
             ])

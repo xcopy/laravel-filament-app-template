@@ -15,11 +15,6 @@ abstract class TaxonomyResource extends Resource
 
     protected static ?string $cluster = TaxonomiesCluster::class;
 
-    public static function getNavigationBadge(): ?string
-    {
-        return (string) static::getEloquentQuery()->count();
-    }
-
     public static function table(Table $table): Table
     {
         return TaxonomiesTable::configure($table);

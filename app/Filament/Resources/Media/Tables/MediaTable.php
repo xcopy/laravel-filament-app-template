@@ -63,13 +63,7 @@ class MediaTable
                 IdColumn::make(),
                 NameColumn::make()
                     ->limit(50)
-                    ->tooltip(
-                        fn (Media $record) => str($record->name)->length() > 50
-                            ? $record->name
-                            : null
-                    )
-                    ->searchable()
-                    ->grow(),
+                    ->searchable(),
                 TextColumn::make('mime_type')
                     ->label(__('Type'))
                     ->formatStateUsing(fn (Media $record) => sprintf('%s (%s)', str($record->extension)->upper(), str($record->mime_type)->limit(20)))

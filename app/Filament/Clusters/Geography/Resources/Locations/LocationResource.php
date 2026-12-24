@@ -45,8 +45,7 @@ class LocationResource extends Resource
                 TextColumn::make('country.name')
                     ->label(__('Country'))
                     ->searchable()
-                    ->sortable()
-                    ->grow(),
+                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('country_id')

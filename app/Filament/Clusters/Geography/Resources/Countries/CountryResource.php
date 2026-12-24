@@ -41,8 +41,7 @@ class CountryResource extends Resource
                 TextColumn::make('name')
                     ->label(__('Country Name'))
                     ->sortable()
-                    ->searchable()
-                    ->grow(),
+                    ->searchable(),
             ])
             ->filters([
                 TrashedFilter::make(),

@@ -22,8 +22,7 @@ class AddressesTable
                     ->sortable(),
                 NameColumn::make('address_line_1')
                     ->label(__('Address'))
-                    ->wrap()
-                    ->grow(),
+                    ->wrap(),
                 NameColumn::make('city')
                     ->label(__('City')),
                 NameColumn::make('postal_code')

@@ -70,6 +70,7 @@ use Illuminate\Support\Collection;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Jenishev\Filament\Forms\Components\DescriptionTextarea;
 use Jenishev\Filament\Forms\Components\NameInput;
+use Jenishev\Filament\Tables\Columns\IdColumn;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -252,6 +253,10 @@ class AdminPanelProvider extends PanelProvider
 
         IconColumn::configureUsing(function (IconColumn $column) {
             $column->falseColor(Color::Gray);
+        });
+
+        IdColumn::configureUsing(function (IdColumn $column) {
+            $column->extraHeaderAttributes(['class' => 'w-[1%]'], true);
         });
     }
 

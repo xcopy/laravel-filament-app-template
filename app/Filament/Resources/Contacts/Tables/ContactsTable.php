@@ -20,8 +20,7 @@ class ContactsTable
                 EnumColumn::make('type')
                     ->label(__('Type')),
                 NameColumn::make('value')
-                    ->label(__('Value'))
-                    ->grow(),
+                    ->label(__('Value')),
                 IconColumn::make('is_primary')
                     ->label(__('Primary'))
                     ->boolean()

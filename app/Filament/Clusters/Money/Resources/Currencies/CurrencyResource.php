@@ -41,8 +41,7 @@ class CurrencyResource extends Resource
                 TextColumn::make('name')
                     ->label(__('Currency Name'))
                     ->sortable()
-                    ->searchable()
-                    ->grow(),
+                    ->searchable(),
             ])
             ->filters([
                 TrashedFilter::make(),

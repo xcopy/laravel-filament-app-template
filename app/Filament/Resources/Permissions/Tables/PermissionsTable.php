@@ -25,8 +25,7 @@ class PermissionsTable
                     ->sortable()
                     ->searchable()
                     ->alignEnd(),
-                RolesColumn::make()
-                    ->grow(),
+                RolesColumn::make(),
             ])
             ->filters([
                 RolesSelect::make(SelectFilter::class),

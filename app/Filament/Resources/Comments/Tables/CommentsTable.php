@@ -58,7 +58,6 @@ class CommentsTable
                     ->formatStateUsing($formatStateUsing)
                     ->html()
                     ->wrap()
-                    ->grow()
                     ->searchable(),
             ])
             ->filters([

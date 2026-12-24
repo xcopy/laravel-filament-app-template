@@ -35,7 +35,6 @@ class TaxonomiesTable
                 ->label('Slug')
                 ->visible(user()->isSuperAdmin()),
             DescriptionColumn::make()
-                ->grow()
                 ->wrap(),
         ];
     }
