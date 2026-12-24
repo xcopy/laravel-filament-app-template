@@ -17,6 +17,7 @@ return [
     // For example, if you have 'resources' in 'directories', then to ignore the 'resources/ignored' directory,
     // you need to add 'ignored' to the 'excluded-directories' list.
     'excluded-directories' => [
+        'views/vendor/filament-impersonate/components',
     ],
 
     // File Patterns to search for.
