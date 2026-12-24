@@ -6,6 +6,7 @@ use App\Filament\Tables\Columns\UserstampColumn;
 use App\Filament\Tables\Filters\CreatorSelectFilter;
 use App\Models\Activity;
 use App\Models\Comment;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -83,6 +84,9 @@ class CommentsTable
                     ),
                 DeleteAction::make()
                     ->iconButton(),
+            ])
+            ->headerActions([
+                CreateAction::make(),
             ]);
     }
 }
