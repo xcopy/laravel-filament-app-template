@@ -13,10 +13,7 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        collect([
-            RoleEnum::SuperAdmin,
-            RoleEnum::AdvancedAdmin,
-            RoleEnum::StandardAdmin,
-        ])->each(fn ($name) => Role::findOrCreate($name));
+        collect(RoleEnum::values())
+            ->each(fn ($name) => Role::findOrCreate($name));
     }
 }
